@@ -6,7 +6,13 @@ Roda no próprio computador, sem GPU e sem mandar o arquivo para terceiros. Um p
 
 ## Usar
 
-**Windows:** instale o [Python 3.11 ou mais novo](https://www.python.org/downloads/), baixe este repositório e abra `iniciar.bat`. Na primeira vez ele baixa cerca de 710 MB de modelos.
+**Windows:** baixe este repositório (botão **Code**, **Download ZIP**), extraia e abra `iniciar.bat`. Na primeira vez ele instala as bibliotecas e baixa cerca de 710 MB de modelos.
+
+Precisa do Python 3.11 a 3.14; o 3.15 ainda não serve, porque falta nele uma das bibliotecas (onnxruntime). Se faltar, abra o Terminal e rode:
+
+```
+winget install Python.Python.3.14
+```
 
 **Linux e macOS:**
 

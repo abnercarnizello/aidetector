@@ -1,17 +1,54 @@
 name: testes
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  testes:
+  unidade:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.14"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
+  # O caminho de quem usa: baixa o zip do GitHub, abre o iniciar.bat e analisa foto, vídeo e link.
+  iniciar-bat:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Baixar o zip e abrir o iniciar.bat
+        shell: pwsh
+        run: |
+          py -0p
+          $pasta = Join-Path $env:RUNNER_TEMP "Pasta do usuário"
+          Invoke-WebRequest "https://github.com/$env:GITHUB_REPOSITORY/archive/$env:SHA.zip" -OutFile r.zip
+          Expand-Archive r.zip $pasta
+          Set-Location (Get-ChildItem $pasta -Directory)[0].FullName
+          $env:PYTHONUNBUFFERED = "1"
+          Start-Process cmd -ArgumentList "/c", "iniciar.bat" -RedirectStandardOutput saida.txt -RedirectStandardError erro.txt
+          $env:PYTHONUTF8 = "1"
+          while (-not (Test-Path .venv\pronto)) { Start-Sleep 2; if ((Get-Content saida.txt -Raw) -match "Falta o Python|falhou") { Get-Content saida.txt, erro.txt; exit 1 } }
+          .venv\Scripts\python --version
+          .venv\Scripts\python tests\ponta_a_ponta.py saida.txt
+          $r = $LASTEXITCODE
+          "--- janela do programa"; Get-Content saida.txt, erro.txt
+          exit $r
+      - name: O comando que o iniciar.bat sugere existe
+        shell: pwsh
+        run: if (Get-Command winget -ErrorAction SilentlyContinue) { winget show --id Python.Python.3.14 -e --accept-source-agreements --disable-interactivity } else { "winget ausente neste executor" }
+        continue-on-error: true
