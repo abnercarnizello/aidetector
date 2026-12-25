@@ -1,0 +1,7 @@
+numpy
+pillow
+pillow-heif
+av
+onnxruntime
+c2pa-python
+yt-dlp[default,curl-cffi]

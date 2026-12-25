@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>aidetector</title>
+<style>
+:root{color-scheme:light dark;
+--fundo:light-dark(#f3f5f4,#14191a);--papel:light-dark(#fff,#1b2223);--tinta:light-dark(#172022,#e6ecea);--suave:light-dark(#4f5d5f,#a3b1af);
+--linha:light-dark(#cfd7d5,#334041);--real:light-dark(#1f6f8b,#62b6d3);--ia:light-dark(#b4491f,#f0905f);--foco:light-dark(#0b5cad,#8cc2ff)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.5 "Segoe UI Variable Text","Segoe UI",Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+::selection{background:var(--ia);color:var(--papel)}
+:focus-visible{outline:2px solid var(--foco);outline-offset:2px}
+main{max-width:920px;margin:0 auto;padding:20px 16px 64px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:12px}
+h1{font-size:1.05rem;margin:0;font-weight:650}
+h2{font-size:1.05rem;margin:36px 0 8px;font-weight:650;text-wrap:balance}
+p{margin:0 0 10px;max-width:68ch}
+.suave{color:var(--suave)}
+form{display:flex;flex-wrap:wrap;gap:8px}
+input[type=url]{flex:1 1 260px;min-width:0;font:inherit;padding:11px 12px;border:1px solid var(--linha);border-radius:6px;background:var(--papel);color:inherit;caret-color:var(--ia)}
+input::placeholder{color:var(--suave);opacity:1}
+button,.botao,select{font:inherit;padding:11px 16px;border:1px solid var(--linha);border-radius:6px;background:var(--papel);color:inherit;cursor:pointer}
+button:hover,.botao:hover{border-color:var(--tinta)}
+button.principal{background:var(--tinta);color:var(--fundo);border-color:var(--tinta)}
+button:disabled{opacity:.55;cursor:progress}
+.botao:focus-within{outline:2px solid var(--foco);outline-offset:2px}
+.botao input{position:absolute;opacity:0;width:1px;height:1px}
+body.solta::after{content:"Solte o arquivo para analisar";position:fixed;inset:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--papel) 92%,transparent);border:2px dashed var(--ia);border-radius:10px;font-size:1.3rem}
+#aviso{margin:14px 0 0;min-height:1.5em}
+#aviso.erro{color:var(--ia)}
+#legenda{margin:14px 0 18px}
+#escala{margin-top:10px}
+.veredito{display:grid;grid-template-columns:minmax(0,240px) 1fr;gap:24px;align-items:start;margin-top:22px}
+.veredito img{width:100%;max-height:320px;object-fit:contain;object-position:top left;border-radius:6px;display:block}
+.score{font-size:clamp(2.6rem,9vw,4.2rem);line-height:1;font-weight:650;letter-spacing:-.03em;margin:0 0 10px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--suave);font-size:12px;paint-order:stroke;stroke:var(--fundo);stroke-width:4px;stroke-linejoin:round}
+.quadros{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;list-style:none;padding:0;margin:0}
+.quadros button{padding:0;width:100%;overflow:hidden;text-align:left;border-radius:6px}
+.quadros img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.quadros span{display:flex;justify-content:space-between;padding:4px 8px;font-size:.85rem}
+.quadros [aria-pressed=true]{border-color:var(--ia);box-shadow:inset 0 0 0 1px var(--ia)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 12px 8px 0;border-top:1px solid var(--linha);vertical-align:top}
+th{font-weight:500;color:var(--suave);width:38%}
+td{overflow-wrap:anywhere}
+.ajustes{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end}
+.ajustes label{display:grid;gap:4px;font-size:.92rem;color:var(--suave)}
+input[type=range]{accent-color:var(--ia);width:220px}
+.mapa{position:relative;max-width:440px}
+.mapa img{width:100%;display:block;border-radius:6px}
+.mapa div{position:absolute;inset:0;display:grid}
+.mapa i{font-style:normal;font-size:.78rem;display:grid;place-items:center;color:#fff;text-shadow:0 1px 2px #000}
+[hidden]{display:none!important}
+@media(max-width:620px){.veredito{grid-template-columns:1fr}.veredito img{max-height:220px}form button,form .botao{flex:1 1 130px;text-align:center}}
+@media print{form,.ajustes,#fazmapa,#imprimir,#aviso{display:none}body{background:#fff}h2{break-after:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>aidetector</h1><button id="imprimir" hidden>Salvar em PDF</button></header>
+<form id="envio">
+  <input type="url" id="link" placeholder="Cole o link da foto ou do vídeo" aria-label="Link da foto ou do vídeo">
+  <button class="principal">Analisar link</button>
+  <label class="botao">Escolher arquivo<input type="file" id="arquivo" accept="image/*,video/*,.heic,.mov,.mkv"></label>
+</form>
+<p id="aviso" role="status" class="suave">Foto ou vídeo de até 300 MB e 10 minutos. O arquivo não sai deste computador.</p>
+
+<section id="res" hidden>
+  <div class="veredito">
+    <img id="capa" alt="Quadro do arquivo analisado">
+    <div><p class="score" id="score"></p><p id="frase"></p><p id="ressalva" class="suave"></p></div>
+  </div>
+
+  <h2>Onde este arquivo cai na referência</h2>
+  <div id="grafico"></div>
+  <p class="suave" id="legenda"></p>
+
+  <div class="ajustes">
+    <label>Origem do arquivo
+      <select id="condicao"><option value="">Automática</option><option value="original">Original da câmera ou do gerador</option><option value="rede">Cópia de rede social</option></select></label>
+    <label><span>Probabilidade antes do teste: <output id="preval">50%</output></span><input type="range" id="pre" min="1" max="99" value="50"></label>
+  </div>
+
+  <div id="blocoquadros"><h2>Quadro a quadro</h2><p class="suave">O score do vídeo vem da média dos quadros, não do pior deles.</p><ul class="quadros" id="quadros"></ul></div>
+
+  <h2>Mapa por região</h2>
+  <p class="suave">Cobre uma célula por vez e mede quanto o resultado muda. Mostra onde os modelos reagiram, não prova edição.</p>
+  <button id="fazmapa">Calcular mapa</button>
+  <div class="mapa" id="mapa" hidden><img alt="Quadro com a grade do mapa"><div></div></div>
+  <p class="suave" id="escala"></p>
+
+  <h2>O que entrou na conta</h2>
+  <table><tbody id="sinais"></tbody></table>
+
+  <h2>Erro medido</h2>
+  <table><tbody id="erro"></tbody></table>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),k=new URLSearchParams(location.search).get('k')||'';
+const pc=x=>Math.round(x*100)+'%',num=(x,d=1)=>(+x.toFixed(d)+0).toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const lg=p=>Math.log(p/(1-p)),sg=z=>1/(1+Math.exp(-z));
+let R=null,sel=0,ocupado=false;
+async function pedir(rota,corpo,extra=''){
+  const r=await fetch(`${rota}?k=${encodeURIComponent(k)}${extra}`,{method:'POST',body:corpo});
+  const j=await r.json().catch(()=>({erro:'O programa não respondeu. Veja se a janela dele ainda está aberta.'}));
+  if(!r.ok)throw Error(j.erro);return j}
+function avisar(t,erro){$('aviso').textContent=t;$('aviso').className=erro?'erro':'suave'}
+async function rodar(texto,f){
+  if(ocupado)return;ocupado=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);avisar(texto);
+  try{await f();avisar('')}catch(e){avisar(e.message==='Failed to fetch'?'Sem resposta do programa. Veja se a janela dele ainda está aberta.':e.message,true)}
+  finally{ocupado=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
+const receber=j=>{R=j;sel=0;limpaMapa();$('pre').value=50;$('res').hidden=$('imprimir').hidden=false;mostrar()};
+const enviar=f=>f&&rodar('Analisando. Vídeo leva alguns segundos por quadro.',async()=>{$('condicao').value='';receber(await pedir('/arquivo',f))});
+$('envio').onsubmit=e=>{e.preventDefault();const u=$('link').value.trim();if(u)rodar('Baixando e analisando.',async()=>{$('condicao').value='';receber(await pedir('/link',u))})};
+$('arquivo').onchange=e=>{enviar(e.target.files[0]);e.target.value=''};
+addEventListener('paste',e=>{const f=e.clipboardData.files[0];if(f){e.preventDefault();enviar(f)}});
+let fundo=0;addEventListener('dragenter',e=>{e.preventDefault();fundo++;document.body.classList.add('solta')});
+addEventListener('dragleave',()=>{if(--fundo<=0){fundo=0;document.body.classList.remove('solta')}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();fundo=0;document.body.classList.remove('solta');enviar(e.dataTransfer.files[0])});
+$('condicao').onchange=e=>rodar('Refazendo a conta.',async()=>receber(await pedir('/refazer',null,e.target.value?'&condicao='+e.target.value:'')));
+$('pre').oninput=()=>mostrar();$('imprimir').onclick=()=>print();
+const mover=p=>sg(lg(Math.min(.9999,Math.max(.0001,p)))+lg($('pre').value/100));
+function linha(t,a,b){const tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');th.scope='row';th.textContent=a;td.textContent=b;tr.append(th,td);t.append(tr)}
+function mostrar(){
+  const fixo=!R.intervalo,s=fixo?R.score:mover(R.score),ref=R.referencia;
+  $('preval').textContent=$('pre').value+'%';$('capa').src=R.quadros[sel].mini;$('score').textContent=pc(s)+' IA';
+  $('frase').textContent=fixo?`Score definido pela procedência: ${R.motivo}.`:
+    `Evidência ${R.forca}, intervalo da calibração de ${pc(mover(R.intervalo[0]))} a ${pc(mover(R.intervalo[1]))}. Um valor assim é ${R.lr>=1?num(R.lr,R.lr<10?1:0)+' vezes mais comum em gerados do que em reais':num(1/R.lr,R.lr>.1?1:0)+' vezes mais comum em reais do que em gerados'} na referência.`;
+  const av=[];if(R.editado)av.push('O arquivo declara edição com IA: parte dele pode ser real.');
+  if(!fixo&&R.no_teto)av.push('O valor bateu no limite que o tamanho da referência sustenta.');
+  if(!fixo&&R.score<.5&&ref.pior_ia)av.push(`Score baixo não prova que é real: num gerador que a calibração não viu (${ref.pior_ia[1]}), o detector só pegou ${pc(ref.pior_ia[0])}.`);
+  if(fixo)av.push(`Só pelos pixels daria ${pc(R.score_pixels)}.`);
+  $('ressalva').textContent=av.join(' ');
+  grafico(ref,fixo?R.score_pixels:R.score);
+  $('legenda').textContent=`${ref.n_real} reais e ${ref.n_ia} gerados, ${R.tipo==='video'?'vídeos':'fotos'} na condição ${R.condicao==='rede'?'cópia de rede social':'arquivo original'} (${R.por}).`;
+  $('blocoquadros').hidden=R.quadros.length<2;$('quadros').replaceChildren(...R.quadros.map((q,i)=>{
+    const li=document.createElement('li'),b=document.createElement('button'),im=new Image(),sp=document.createElement('span'),a=document.createElement('b'),c=document.createElement('small');
+    im.src=q.mini;im.alt='';a.textContent=pc(mover(q.score));c.textContent=num(q.t)+' s';sp.append(a,c);b.append(im,sp);b.type='button';b.setAttribute('aria-pressed',i===sel);
+    b.onclick=()=>{sel=i;limpaMapa();mostrar()};li.append(b);return li}));
+  const t=$('sinais');t.replaceChildren();R.sinais.forEach(x=>linha(t,x.nome,x.achado));
+  linha(t,'Detectores de pixels',`${pc(R.score_pixels)} IA (valores brutos ${R.brutos.map(b=>num(b,2)).join(' e ')})`);
+  linha(t,'Qualidade',`${R.largura} x ${R.altura}${R.duracao?', '+num(R.duracao)+' s':''}, ${R.por}`);
+  R.modelos.forEach((m,i)=>linha(t,'Modelo '+(i+1),`${m.nome}, licença ${m.licenca}`));linha(t,'SHA-256 do arquivo',R.sha256);linha(t,'Data da análise',R.data.split('-').reverse().join('/'));
+  const e=$('erro');e.replaceChildren();
+  linha(e,'Corte em 50%',`sensibilidade ${pc(ref.sens)}, especificidade ${pc(ref.esp)}`);linha(e,'Com especificidade de 95%',`sensibilidade ${pc(ref.sens95)}`);
+  linha(e,'AUC',num(ref.auc,2));
+  if(ref.pior_ia)linha(e,'Pior gerador fora da calibração',`${ref.pior_ia[1]}, pegou ${pc(ref.pior_ia[0])}`);
+  if(ref.pior_real)linha(e,'Pior fonte real fora da calibração',`${ref.pior_real[1]}, liberou ${pc(ref.pior_real[0])}`);
+  linha(e,'Referência',`${ref.n_real} reais, ${ref.n_ia} gerados, medida em ${R.calibrado_em.split('-').reverse().join('/')}`)}
+function grafico(ref,s){
+  const L=$('grafico').clientWidth||640,m=64,n=ref.reais.length,w=L/n,mx=Math.max(...ref.reais.map(v=>v/ref.n_real),...ref.gerados.map(v=>v/ref.n_ia));
+  const b=(v,i,cima,cor)=>v?`<rect x="${i*w+1}" width="${w-2}" y="${cima?m-v/mx*m:m+1}" height="${v/mx*m}" fill="var(--${cor})"/>`:'';
+  const x=Math.min(L-1,Math.max(1,s*L)),meio=x>L/2;
+  $('grafico').innerHTML=`<svg viewBox="0 -30 ${L} ${m*2+52}" role="img" aria-label="Distribuição do score em reais e gerados; este arquivo em ${pc(s)}">
+  ${ref.reais.map((v,i)=>b(v/ref.n_real,i,1,'real')).join('')}${ref.gerados.map((v,i)=>b(v/ref.n_ia,i,0,'ia')).join('')}
+  <line x1="0" x2="${L}" y1="${m+.5}" y2="${m+.5}" stroke="var(--tinta)"/><line x1="${x}" x2="${x}" y1="-24" y2="${m*2}" stroke="var(--tinta)" stroke-width="2"/>
+  <text x="${x+(meio?-6:6)}" y="-14" text-anchor="${meio?'end':'start'}" style="fill:var(--tinta);font-weight:600">este arquivo, ${pc(s)}</text>
+  <text x="${L}" y="22" text-anchor="end" style="fill:var(--real)">reais</text><text x="0" y="${m*2-2}" style="fill:var(--ia)">gerados</text>
+  <text x="0" y="${m*2+18}">0% IA</text><text x="${L/2}" y="${m*2+18}" text-anchor="middle">50%</text><text x="${L}" y="${m*2+18}" text-anchor="end">100%</text></svg>`}
+addEventListener('resize',()=>R&&mostrar());
+function limpaMapa(){$('mapa').hidden=true;$('escala').textContent=''}
+$('fazmapa').onclick=()=>rodar('Calculando 25 regiões.',async()=>{
+  const j=await pedir('/mapa',null,'&quadro='+sel),c=j.celulas,n=c.length,mx=Math.max(.5,...c.flat().map(Math.abs)),d=$('mapa').lastElementChild;
+  $('mapa').firstElementChild.src=j.mini;d.style.gridTemplate=`repeat(${n},1fr)/repeat(${n},1fr)`;
+  d.replaceChildren(...c.flat().map(v=>{const i=document.createElement('i');i.textContent=(v>=.05?'+':'')+num(v);i.style.background=`color-mix(in srgb,var(--${v>0?'ia':'real'}) ${Math.round(Math.abs(v)/mx*70)}%,transparent)`;return i}));
+  $('mapa').hidden=false;$('escala').textContent=`Escala em log natural da razão de verossimilhança, máximo ${num(mx)}. Positivo: a região puxava para IA. Negativo: puxava para real.`});
+</script>
+</body>
+</html>

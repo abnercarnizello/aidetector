@@ -1,0 +1,16 @@
+{
+  "ateeqq": {
+    "titulo": "Ateeqq ai-vs-human-image-detector (SigLIP)",
+    "url": "https://github.com/nfghbxfg/AIImageDetector-Offline/releases/download/models/ateeqq_siglip.onnx",
+    "bytes": 343342343, "sha256": "7d644dd3c6a10445cb05dd8eac969bec63a184ef7b835f526095f19c6449f30e",
+    "lado": 224, "encaixe": "esticar", "media": [0.5, 0.5, 0.5], "desvio": [0.5, 0.5, 0.5],
+    "saida": "prob", "indice_ia": 0, "licenca": "Apache-2.0"
+  },
+  "openfake": {
+    "titulo": "OpenFake SwinV2",
+    "url": "https://github.com/nfghbxfg/AIImageDetector-Offline/releases/download/models/openfake_swinv2.onnx",
+    "bytes": 366512681, "sha256": "8f739847aef6632f02598fb9b8d8449f508de99a63463d84e55207c1619cec06",
+    "lado": 256, "encaixe": "esticar", "media": [0.485, 0.456, 0.406], "desvio": [0.229, 0.224, 0.225],
+    "saida": "softmax", "indice_ia": 1, "licenca": "CC BY-NC 4.0 no projeto de origem (sem uso comercial)"
+  }
+}
