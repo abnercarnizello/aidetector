@@ -50,7 +50,8 @@ Tabela completa, com o acerto em cada fonte: [avaliacao/RESULTADOS.md](avaliacao
 - **Score baixo não prova que é real.** Gerador novo e compressão apagam os sinais.
 - **Referência pequena e enviesada.** Os reais são sobretudo de câmeras e celulares antigos; os gerados vêm de poucos geradores de 2025 e 2026 (GPT Image 2, Nano Banana, Sora 2, Veo 3, Wan 2.2, OmniHuman). Não há Kling 3, Seedance 2 nem Midjourney.
 - **Medida provavelmente otimista.** A dupla de detectores foi escolhida entre cinco neste mesmo conjunto, e não há como saber se eles viram parte dele no treino.
-- **Não medido:** filtro de beleza, celular recente, captura de tela, montagem com só uma parte gerada, rosto trocado e voz clonada.
+- **Foto real só editada por IA escapa.** Num [teste de terceiros](https://github.com/nfghbxfg/AIImageDetector-Offline/tree/main/docs) com 60 imagens, várias desse tipo, o AUC caiu a 0,69 (OpenFake) e 0,48 (Ateeqq).
+- **Não medido:** filtro de beleza, celular recente, captura de tela, rosto trocado e voz clonada.
 - **A cópia de rede social é simulada** com redução e recompressão; não passou pelo Instagram.
 
 ## Refazer a medida
